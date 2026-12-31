@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>墨跡工作室｜第一視角台灣寫實刺青師模擬</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background: #0d0e11;
+      color: #f4f4f5;
+      overflow: hidden;
+      user-select: none;
+    }
+    .tool-btn.active {
+      background: linear-gradient(145deg, #f59e0b, #d97706);
+      color: #09090b;
+      border-color: #fcd34d;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+      transform: translateY(-1px);
+    }
+    .steel-tray {
+      background: linear-gradient(145deg, #27272a, #18181b 55%, #222226);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 10px rgba(0,0,0,0.6), 0 10px 30px rgba(0,0,0,0.5);
+    }
+    #custom-cursor {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.04s linear;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.65));
+    }
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #18181b; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 999px; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+  <!-- 頂部狀態列 -->
+  <header class="h-14 shrink-0 bg-zinc-950/90 border-b border-zinc-800 px-3 md:px-5 flex items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-zinc-950 font-black flex items-center justify-center text-sm shadow">墨</div>
+      <div>
+        <h1 class="text-sm font-black tracking-wide leading-tight">墨跡工作室</h1>
+        <p class="text-[10px] text-zinc-400 leading-tight">第一視角寫實刺青模擬｜<span id="phase-badge" class="text-amber-400 font-semibold">階段：手機預約討論</span></p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 md:gap-4 text-xs">
+      <div class="hidden sm:flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1">
+        <span class="text-zinc-400">營收</span>
+        <span id="hud-money" class="font-bold text-emerald-400">NT$ 0</span>
+      </div>
+      <div class="hidden sm:flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1">
+        <span class="text-zinc-400">客數</span>
+        <span id="hud-count" class="font-bold text-amber-300">1</span>
+      </div>
+      <button onclick="togglePhone()" class="relative px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
+        <span>📱</span>
+        <span>手機訊息</span>
+        <span id="phone-badge" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-[10px] font-black flex items-center justify-center">1</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主遊戲區 -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+    <!-- 左側：客人狀態與即時儀表板 -->
+    <aside class="w-full lg:w-64 shrink-0 bg-zinc-950/75 border-b lg:border-b-0 lg:border-r border-zinc-800 p-3 flex flex-row lg:flex-col gap-3 overflow-x-auto lg:overflow-y-auto custom-scroll z-10">
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-3 min-w-[210px] lg:min-w-0">
+        <div class="flex items-center gap-2.5 mb-2">
+          <div id="client-avatar" class="w-10 h-10 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xl shrink-0">🧑</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="client-name" class="font-bold text-sm truncate">載入中...</span>
+              <span id="client-lang" class="text-[9px] px-1.5 py-0.5 rounded bg-zinc-800 text-amber-300 font-bold">TW</span>
+            </div>
+            <div id="client-trait" class="text-[11px] text-zinc-400 truncate">風格：寫實微刺青</div>
+          </div>
+        </div>
+        <div class="text-[11px] text-zinc-300 space-y-1 bg-zinc-950/70 rounded-lg p-2 border border-zinc-800/80">
+          <div><span class="text-zinc-500">圖案：</span><span id="client-pattern" class="font-semibold text-amber-300">-</span></div>
+          <div><span class="text-zinc-500">部位：</span><span id="client-part">-</span></div>
+          <div><span class="text-zinc-500">膚色：</span><span id="client-skin-label">-</span></div>
+        </div>
+      </div>
+
+      <!-- 情緒與信任度 -->
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-3 min-w-[190px] lg:min-w-0 space-y-2">
+        <div>
+          <div class="flex justify-between text-[11px] mb-1"><span class="text-zinc-400">信任度</span><span id="val-trust" class="font-bold text-emerald-400">70%</span></div>
+          <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden"><div id="bar-trust" class="h-full bg-emerald-500 transition-all" style="width:70%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] mb-1"><span class="text-zinc-400">緊張度</span><span id="val-nervous" class="font-bold text-amber-400">45%</span></div>
+          <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden"><div id="bar-nervous" class="h-full bg-amber-500 transition-all" style="width:45%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] mb-1"><span class="text-zinc-400">疼痛值</span><span id="val-pain" class="font-bold text-rose-400">0%</span></div>
+          <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden"><div id="bar-pain" class="h-full bg-rose-500 transition-all" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- 嚴格像素比對數據 -->
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-3 min-w-[190px] lg:min-w-0 space-y-2">
+        <div class="text-[11px] font-bold text-zinc-300 flex items-center justify-between">
+          <span>🎯 嚴格圖案比對</span>
+          <span id="mirror-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">未照鏡子</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="bg-zinc-950 rounded-lg p-1.5 border border-zinc-800">
+            <div class="text-[10px] text-zinc-500">吻合度</div>
+            <div id="hud-coverage" class="text-sm font-black text-sky-400">0%</div>
+          </div>
+          <div class="bg-zinc-950 rounded-lg p-1.5 border border-zinc-800">
+            <div class="text-[10px] text-zinc-500">界外亂畫</div>
+            <div id="hud-oob" class="text-sm font-black text-emerald-400">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 快捷流程與安撫 -->
+      <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5 min-w-[180px] lg:min-w-0">
+        <button onclick="checkMirror()" class="p-2 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-400/40 text-[11px] font-bold transition">🪞 照鏡子驗證</button>
+        <button onclick="comfortClient('talk')" class="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-medium transition">💬 聊天安撫</button>
+        <button onclick="comfortClient('water')" class="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-medium transition">🥤 遞糖水休息</button>
+        <button onclick="finishTattoo()" class="p-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-zinc-950 border border-amber-400/40 text-[11px] font-black transition">✅ 完工結算</button>
+      </div>
+    </aside>
+
+    <!-- 中央：第一視角刺青畫布 -->
+    <section class="flex-1 relative flex items-center justify-center p-2 md:p-4 overflow-hidden">
+      <div class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[200px] bg-amber-300/10 blur-[90px] rounded-full"></div>
+
+      <!-- 客人現場對話氣泡 -->
+      <div id="client-bubble" class="hidden absolute top-3 left-1/2 -translate-x-1/2 bg-zinc-950/95 border border-zinc-700 px-4 py-2 rounded-2xl shadow-2xl z-20 max-w-md flex items-center gap-2.5">
+        <span id="bubble-icon" class="text-xl">😊</span>
+        <span id="bubble-text" class="text-xs font-medium text-zinc-100">準備好了嗎，師傅？</span>
+      </div>
+
+      <!-- 突發事件警告橫幅 -->
+      <div id="event-banner" class="hidden absolute top-16 left-1/2 -translate-x-1/2 bg-rose-950/95 border-2 border-rose-500 text-rose-100 px-5 py-2.5 rounded-2xl shadow-2xl z-30 flex items-center gap-3 animate-bounce">
+        <span class="text-2xl" id="event-icon">⚠️</span>
+        <div class="text-xs font-bold" id="event-text">突發狀況！客人快頭暈了，快停針遞糖水！</div>
+        <button id="event-action-btn" onclick="resolveEvent()" class="bg-rose-500 hover:bg-rose-400 text-white text-xs font-black px-3 py-1 rounded-lg transition">立刻處理</button>
+      </div>
+
+      <!-- 皮膚畫布容器 -->
+      <div id="canvas-container" class="relative w-full h-full max-w-4xl max-h-[620px] rounded-2xl overflow-hidden border border-zinc-700/80 shadow-2xl shadow-black bg-zinc-900 transition-transform duration-75">
+        <canvas id="skinCanvas" class="w-full h-full block"></canvas>
+      </div>
+
+      <!-- Toast 通知 -->
+      <div id="toast" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 bg-zinc-900/95 border border-amber-500/60 text-amber-200 px-4 py-2 rounded-xl text-xs font-bold shadow-2xl z-30"></div>
+    </section>
+
+    <!-- 右側：不鏽鋼工作檯面 -->
+    <aside class="w-full lg:w-56 shrink-0 steel-tray border-t lg:border-t-0 lg:border-l border-zinc-700 p-3 flex flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto custom-scroll z-10">
+      <div class="hidden lg:block text-[11px] font-black tracking-widest text-zinc-400 uppercase pb-1 border-b border-zinc-700/80">
+        不鏽鋼工作檯面
+      </div>
+
+      <button data-tool="razor" onclick="selectTool('razor')" class="tool-btn flex items-center gap-2 p-2.5 rounded-xl bg-zinc-800/90 border border-zinc-700 text-xs font-bold shrink-0 transition">
+        <span class="text-base">🪒</span><span class="text-left leading-tight">拋棄式刮毛刀<br><span class="text-[9px] font-normal text-zinc-400">清除皮膚體毛</span></span>
+      </button>
+
+      <button data-tool="stencil" onclick="selectTool('stencil')" class="tool-btn active flex items-center gap-2 p-2.5 rounded-xl bg-zinc-800/90 border border-zinc-700 text-xs font-bold shrink-0 transition">
+        <span class="text-base">📄</span><span class="text-left leading-tight">轉印稿紙<br><span class="text-[9px] font-normal text-zinc-400">貼上／對齊轉印</span></span>
+      </button>
+
+      <button data-tool="alcohol" onclick="selectTool('alcohol')" class="tool-btn flex items-center gap-2 p-2.5 rounded-xl bg-zinc-800/90 border border-zinc-700 text-xs font-bold shrink-0 transition">
+        <span class="text-base">🧴</span><span class="text-left leading-tight">酒精棉片<br><span class="text-[9px] font-normal text-zinc-400">擦除轉印與溢墨</span></span>
+      </button>
+
+      <button data-tool="liner" onclick="selectTool('liner')" class="tool-btn flex items-center gap-2 p-2.5 rounded-xl bg-zinc-800/90 border border-zinc-700 text-xs font-bold shrink-0 transition">
+        <span class="text-base">🖊️</span><span class="text-left leading-tight">割線機 (RL)<br><span class="text-[9px] font-normal text-zinc-400">描繪輪廓黑線</span></span>
+      </button>
+
+      <button data-tool="shader" onclick="selectTool('shader')" class="tool-btn flex items-center gap-2 p-2.5 rounded-xl bg-zinc-800/90 border border-zinc-700 text-xs font-bold shrink-0 transition">
+        <span class="text-base">🎨</span><span class="text-left leading-tight">打霧／上色機<br><span class="text-[9px] font-normal text-zinc-400">填色與陰影霧面</span></span>
+      </button>
+
+      <button data-tool="wipe" onclick="selectTool('wipe')" class="tool-btn flex items-center gap-2 p-2.5 rounded-xl bg-zinc-800/90 border border-zinc-700 text-xs font-bold shrink-0 transition">
+        <span class="text-base">🧻</span><span class="text-left leading-tight">濕紙巾擦拭<br><span class="text-[9px] font-normal text-zinc-400">擦淨多餘墨水</span></span>
+      </button>
+
+      <button data-tool="wrap" onclick="selectTool('wrap')" class="tool-btn flex items-center gap-2 p-2.5 rounded-xl bg-zinc-800/90 border border-zinc-700 text-xs font-bold shrink-0 transition">
+        <span class="text-base">🩹</span><span class="text-left leading-tight">術後保護膜<br><span class="text-[9px] font-normal text-zinc-400">人工皮／保鮮膜</span></span>
+      </button>
+
+      <div class="hidden lg:block mt-auto pt-2 border-t border-zinc-700/80 space-y-1.5">
+        <div class="text-[10px] text-zinc-400 font-bold">墨水色票</div>
+        <div class="grid grid-cols-5 gap-1">
+          <button onclick="setInkColor('#111114')" class="w-full h-6 rounded border border-zinc-600" style="background:#111114" title="純黑"></button>
+          <button onclick="setInkColor('#dc2626')" class="w-full h-6 rounded border border-zinc-600" style="background:#dc2626" title="正紅"></button>
+          <button onclick="setInkColor('#2563eb')" class="w-full h-6 rounded border border-zinc-600" style="background:#2563eb" title="湛藍"></button>
+          <button onclick="setInkColor('#059669')" class="w-full h-6 rounded border border-zinc-600" style="background:#059669" title="墨綠"></button>
+          <button onclick="setInkColor('#d97706')" class="w-full h-6 rounded border border-zinc-600" style="background:#d97706" title="琥珀"></button>
+        </div>
+        <button onclick="nextClient()" class="w-full mt-2 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold border border-zinc-600 transition">⏭️ 下一位客人</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 滑鼠跟隨自訂工具指標 -->
+  <div id="custom-cursor" class="hidden text-3xl">📄</div>
+
+  <!-- 遊戲內智慧型手機 (LINE 風格自由打字) -->
+  <div id="phone-modal" class="hidden fixed bottom-4 right-4 w-[340px] max-w-[92vw] h-[540px] max-h-[85vh] bg-zinc-950 border-2 border-zinc-700 rounded-[2rem] shadow-2xl flex flex-col overflow-hidden z-40">
+    <div class="bg-zinc-900 px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div id="phone-avatar" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-base">🧑</div>
+        <div>
+          <div id="phone-name" class="text-xs font-bold">客人</div>
+          <div id="phone-status" class="text-[10px] text-emerald-400">● 線上預約中</div>
+        </div>
+      </div>
+      <button onclick="togglePhone()" class="text-zinc-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+    </div>
+
+    <div id="chat-messages" class="flex-1 p-3 overflow-y-auto custom-scroll space-y-2.5 bg-zinc-900/40 text-xs"></div>
+
+    <!-- 快捷提示 -->
+    <div id="chat-quick-hints" class="px-2.5 py-1.5 bg-zinc-900/90 border-t border-zinc-800 flex gap-1.5 overflow-x-auto text-[10px]">
+      <button onclick="fillChat('請問滿18歲了嗎？')" class="shrink-0 px-2 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200">問年齡</button>
+      <button onclick="fillChat('報價與訂金確認後排期，昨天要睡飽吃飽不能喝酒喔')" class="shrink-0 px-2 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200">報價與行前叮嚀</button>
+      <button onclick="fillChat('可以預約過來了！')" class="shrink-0 px-2 py-1 rounded-full bg-emerald-800 hover:bg-emerald-700 text-emerald-100">確認預約</button>
+    </div>
+
+    <form onsubmit="sendChatMessage(event)" class="p-2.5 bg-zinc-950 border-t border-zinc-800 flex gap-2">
+      <input id="chat-input" type="text" placeholder="輸入中文或英文回覆客人..." class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500" autocomplete="off" />
+      <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">傳送</button>
+    </form>
+  </div>
+
+  <!-- 結算視窗 -->
+  <div id="result-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="w-full max-w-md bg-zinc-900 border border-zinc-700 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-black text-amber-400">作品結算報告</h2>
+        <div id="res-score" class="text-3xl font-black text-white">0 分</div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-2">
+          <div class="text-zinc-500 text-[10px]">圖案吻合度</div>
+          <div id="res-coverage" class="font-black text-sky-400 text-sm">0%</div>
+        </div>
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-2">
+          <div class="text-zinc-500 text-[10px]">界外亂畫率</div>
+          <div id="res-oob" class="font-black text-rose-400 text-sm">0%</div>
+        </div>
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-2">
+          <div class="text-zinc-500 text-[10px]">本次收入</div>
+          <div id="res-pay" class="font-black text-emerald-400 text-sm">NT$ 0</div>
+        </div>
+      </div>
+      <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-200 leading-relaxed" id="res-comment">評語載入中...</div>
+      <div class="flex gap-2">
+        <button onclick="document.getElementById('result-modal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">繼續微調</button>
+        <button onclick="document.getElementById('result-modal').classList.add('hidden'); nextClient();" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-black">接待下一位客人</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============== 工具與音效系統 ==============
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    let audioCtx = null;
+    let buzzOsc = null;
+    let buzzGain = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playBeep(freq = 520, duration = 0.08, type = 'sine', vol = 0.05) {
+      try {
+        initAudio();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.value = vol;
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function startBuzz() {
+      try {
+        initAudio();
+        if (buzzOsc) return;
+        buzzOsc = audioCtx.createOscillator();
+        buzzGain = audioCtx.createGain();
+        buzzOsc.type = 'sawtooth';
+        buzzOsc.frequency.value = activeTool === 'liner' ? 115 : 88;
+        buzzGain.gain.value = 0.018;
+        buzzOsc.connect(buzzGain);
+        buzzGain.connect(audioCtx.destination);
+        buzzOsc.start();
+      } catch (e) {}
+    }
+
+    function stopBuzz() {
+      try {
+        if (buzzOsc) {
+          buzzOsc.stop();
+          buzzOsc.disconnect();
+          buzzOsc = null;
+        }
+      } catch (e) {}
+    }
+
+    // ============== 多元資料庫（膚色、姓名、外國客人、圖案、個性） ==============
+    const SKIN_TONES = [
+      { label: '白皙歐美膚', base: '#f3d7c3', pore: 'rgba(180,120,90,0.22)', hair: 'rgba(110,75,50,0.45)' },
+      { label: '亞洲自然黃皮', base: '#e2b895', pore: 'rgba(130,85,55,0.24)', hair: 'rgba(40,30,25,0.5)' },
+      { label: '小麥古銅膚', base: '#c48f65', pore: 'rgba(95,60,38,0.28)', hair: 'rgba(30,22,18,0.55)' },
+      { label: '深棕色肌膚', base: '#8d5b3c', pore: 'rgba(55,32,20,0.34)', hair: 'rgba(20,14,10,0.65)' },
+      { label: '黑人深膚色', base: '#5a3825', pore: 'rgba(28,16,10,0.42)', hair: 'rgba(15,10,8,0.72)' }
+    ];
+
+    const TW_SURNAMES = ['陳', '林', '黃', '張', '李', '王', '吳', '劉', '蔡', '楊', '許', '鄭', '謝', '洪', '郭', '邱', '曾', '廖'];
+    const TW_NAMES = ['宇軒', '子豪', '品妍', '語彤', '承翰', '冠廷', '宜庭', '雅婷', '柏翰', '宥翔', '欣怡', '佳穎', '宏軒', '哲維', '芷若'];
+    const FOREIGN_NAMES = ['Alex Carter', 'Maya Brooks', 'Marcus Cole', 'Elena Rossi', 'Liam Hughes', 'Sofia Bennett', 'Noah Reed', 'Zoe Parker', 'Jordan Hayes'];
+
+    const PATTERNS = [
+      { id: 'heart', name: '幾何愛心', enName: 'Geometric Heart', price: 2800 },
+      { id: 'moon', name: '新月與星辰', enName: 'Crescent Moon & Star', price: 3200 },
+      { id: 'lotus', name: '簡約蓮花', enName: 'Minimalist Lotus', price: 3600 },
+      { id: 'rose', name: '線條玫瑰', enName: 'Linework Rose', price: 3800 },
+      { id: 'diamond', name: '歐美鑽石', enName: 'Classic Diamond', price: 3000 },
+      { id: 'wave', name: '日式浪花', enName: 'Japanese Wave', price: 3500 },
+      { id: 'cross', name: '哥德十字', enName: 'Gothic Cross', price: 2900 },
+      { id: 'butterfly', name: '線條蝴蝶', enName: 'Line Butterfly', price: 3400 }
+    ];
+
+    const BODY_PARTS = [
+      { tw: '前臂內側', en: 'Inner Forearm' },
+      { tw: '上臂外側', en: 'Outer Upper Arm' },
+      { tw: '鎖骨下方', en: 'Below Collarbone' },
+      { tw: '小腿外側', en: 'Outer Calf' },
+      { tw: '後頸肩胛', en: 'Upper Back' }
+    ];
+
+    const PERSONALITIES = [
+      {
+        type: 'friendly', label: '親切新手', enLabel: 'Friendly First-Timer',
+        greetTw: '哈囉師傅！我想刺這個圖，請問有空預約嗎？',
+        greetEn: 'Hi! I would love to get this tattoo done. Are you taking bookings?',
+        painTw: '嘶...有點刺刺的但還可以忍！',
+        painEn: 'Ooh, that stings a little, but I can handle it!',
+        isUnderage: false
+      },
+      {
+        type: 'picky', label: '龜毛奧客', enLabel: 'Picky Client',
+        greetTw: '喂，我要刺這個，算我便宜一點啦，而且一定要超完美喔！',
+        greetEn: 'Hey, I want this tattoo. Can you give me a discount? It MUST be spotless.',
+        painTw: '欸太痛了吧！你到底會不會刺啊？',
+        painEn: 'Ouch! That hurts! Are you sure you know what you are doing?',
+        isUnderage: false
+      },
+      {
+        type: 'nervous', label: '怕痛上班族', enLabel: 'Nervous Worker',
+        greetTw: '你好，第一次刺青有點緊張...想先討論細節與報價。',
+        greetEn: 'Hello, it is my first tattoo and I am super nervous. Can we talk details?',
+        painTw: '嗚...我好像有點頭暈，可以慢一點嗎？',
+        painEn: 'Whoa... I feel a bit dizzy. Can we slow down for a sec?',
+        isUnderage: false
+      }
+    ];
+
+    // ============== 畫布與五圖層架構 ==============
+    const skinCanvas = document.getElementById('skinCanvas');
+    const ctx = skinCanvas.getContext('2d');
+    const W = 800, H = 560;
+    skinCanvas.width = W;
+    skinCanvas.height = H;
+
+    const createLayer = () => {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      return c;
+    };
+
+    const baseLayer = createLayer();      // 真實皮膚底紋
+    const hairLayer = createLayer();      // 毛髮層（可被刮毛刀刮除）
+    const stencilLayer = createLayer();   // 紫藍色轉印稿層（可被酒精棉片擦除）
+    const inkLayer = createLayer();       // 實際刺青墨水與紅腫層
+    const smudgeLayer = createLayer();    // 表面多餘墨水層
+    const wrapLayer = createLayer();      // 術後保護膜層
+    const targetCanvas = createLayer();   // 隱藏標準圖案遮罩（嚴格比對用）
+
+    let currentClient = null;
+    let totalMoney = 0;
+    let clientCount = 0;
+    let activeTool = 'stencil';
+    let inkColor = '#111114';
+    let isDrawing = false;
+    let lastX = 0, lastY = 0;
+    let phase = 'chat'; // chat | tattoo
+    let mirrorPassed = false;
+    let strokeCount = 0;
+    let continuousPainTime = 0;
+    let lastCoverage = 0;
+    let lastOobRate = 0;
+    let lastTotalInkPixels = 0;
+    let state = {};
+    let activeEvent = null;
+
+    // 繪製特定圖案的向量路徑
+    function drawPatternOnContext(targetCtx, patternId, cx, cy, scale, strokeStyle, lineWidth, fill = false) {
+      targetCtx.save();
+      targetCtx.translate(cx, cy);
+      targetCtx.scale(scale, scale);
+      targetCtx.strokeStyle = strokeStyle;
+      targetCtx.lineWidth = lineWidth;
+      targetCtx.lineCap = 'round';
+      targetCtx.lineJoin = 'round';
+      targetCtx.beginPath();
+
+      if (patternId === 'heart') {
+        targetCtx.moveTo(0, 35);
+        targetCtx.bezierCurveTo(-60, -10, -70, -65, -25, -65);
+        targetCtx.bezierCurveTo(-5, -65, 0, -45, 0, -35);
+        targetCtx.bezierCurveTo(0, -45, 5, -65, 25, -65);
+        targetCtx.bezierCurveTo(70, -65, 60, -10, 0, 35);
+      } else if (patternId === 'moon') {
+        targetCtx.arc(0, 0, 58, 0.4, Math.PI * 1.65, false);
+        targetCtx.quadraticCurveTo(-15, -5, 20, -48);
+        targetCtx.moveTo(35, -30); targetCtx.lineTo(35, -10);
+        targetCtx.moveTo(25, -20); targetCtx.lineTo(45, -20);
+      } else if (patternId === 'diamond') {
+        targetCtx.moveTo(-40, -25); targetCtx.lineTo(40, -25);
+        targetCtx.lineTo(65, 5); targetCtx.lineTo(0, 65);
+        targetCtx.lineTo(-65, 5); targetCtx.closePath();
+        targetCtx.moveTo(-65, 5); targetCtx.lineTo(65, 5);
+        targetCtx.moveTo(-25, -25); targetCtx.lineTo(0, 65);
+        targetCtx.moveTo(25, -25); targetCtx.lineTo(0, 65);
+      } else if (patternId === 'cross') {
+        targetCtx.moveTo(0, -68); targetCtx.lineTo(0, 68);
+        targetCtx.moveTo(-45, -22); targetCtx.lineTo(45, -22);
+        targetCtx.arc(0, -22, 18, 0, Math.PI * 2);
+      } else if (patternId === 'wave') {
+        targetCtx.moveTo(-75, 20);
+        targetCtx.bezierCurveTo(-40, -55, 20, -55, 45, -10);
+        targetCtx.bezierCurveTo(60, 15, 30, 40, 15, 20);
+        targetCtx.moveTo(-65, 40);
+        targetCtx.quadraticCurveTo(0, -10, 75, 38);
+      } else if (patternId === 'lotus') {
+        targetCtx.moveTo(0, -60);
+        targetCtx.quadraticCurveTo(32, -10, 0, 45);
+        targetCtx.quadraticCurveTo(-32, -10, 0, -60);
+        targetCtx.moveTo(-10, 35);
+        targetCtx.quadraticCurveTo(-60, 10, -55, -30);
+        targetCtx.quadraticCurveTo(-25, -15, -10, 35);
+        targetCtx.moveTo(10, 35);
+        targetCtx.quadraticCurveTo(60, 10, 55, -30);
+        targetCtx.quadraticCurveTo(25, -15, 10, 35);
+      } else if (patternId === 'butterfly') {
+        targetCtx.moveTo(0, -45); targetCtx.lineTo(0, 45);
+        targetCtx.moveTo(0, -10);
+        targetCtx.bezierCurveTo(-75, -75, -80, 15, 0, 10);
+        targetCtx.bezierCurveTo(-65, 25, -45, 70, 0, 35);
+        targetCtx.moveTo(0, -10);
+        targetCtx.bezierCurveTo(75, -75, 80, 15, 0, 10);
+        targetCtx.bezierCurveTo(65, 25, 45, 70, 0, 35);
+      } else {
+        // rose
+        targetCtx.arc(0, -10, 38, 0, Math.PI * 2);
+        targetCtx.moveTo(0, -10);
+        targetCtx.arc(0, -10, 16, 0, Math.PI * 1.5);
+        targetCtx.moveTo(0, 28); targetCtx.lineTo(0, 72);
+        targetCtx.moveTo(0, 52); targetCtx.quadraticCurveTo(28, 36, 36, 48);
+      }
+
+      if (fill) { targetCtx.fillStyle = strokeStyle; targetCtx.fill(); }
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    function generateSkinLayers(skin) {
+      const bCtx = baseLayer.getContext('2d');
+      bCtx.fillStyle = skin.base;
+      bCtx.fillRect(0, 0, W, H);
+
+      // 毛孔與皮紋
+      for (let i = 0; i < 4200; i++) {
+        const x = Math.random() * W;
+        const y = Math.random() * H;
+        bCtx.fillStyle = skin.pore;
+        bCtx.fillRect(x, y, Math.random() * 2 + 0.6, Math.random() * 2 + 0.6);
+      }
+
+      // 邊緣光影立體感
+      const grad = bCtx.createRadialGradient(W/2, H/2, 120, W/2, H/2, 480);
+      grad.addColorStop(0, 'rgba(255,255,255,0.08)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.38)');
+      bCtx.fillStyle = grad;
+      bCtx.fillRect(0, 0, W, H);
+
+      // 毛髮層
+      const hCtx = hairLayer.getContext('2d');
+      hCtx.clearRect(0, 0, W, H);
+      hCtx.strokeStyle = skin.hair;
+      hCtx.lineWidth = 1.1;
+      for (let i = 0; i < 240; i++) {
+        const x = Math.random() * W;
+        const y = Math.random() * H;
+        hCtx.beginPath();
+        hCtx.moveTo(x, y);
+        hCtx.quadraticCurveTo(x + 6, y - 5, x + 12 + Math.random()*5, y - 2);
+        hCtx.stroke();
+      }
+    }
+
+    function drawStencilAt(x, y) {
+      const sCtx = stencilLayer.getContext('2d');
+      sCtx.clearRect(0, 0, W, H);
+      drawPatternOnContext(sCtx, currentClient.pattern.id, x, y, 1.55, 'rgba(99, 102, 241, 0.72)', 3.2);
+
+      // 同步建立嚴格比對用的寬容度遮罩
+      const tCtx = targetCanvas.getContext('2d');
+      tCtx.clearRect(0, 0, W, H);
+      drawPatternOnContext(tCtx, currentClient.pattern.id, W/2, H/2, 1.55, 'rgba(255, 255, 255, 1)', 28);
+
+      mirrorPassed = false;
+      document.getElementById('mirror-badge').textContent = '待照鏡子確認';
+      document.getElementById('mirror-badge').className = 'text-[10px] px-1.5 py-0.5 rounded bg-amber-900/60 text-amber-300';
+      currentClient.stencilPos = { x, y };
+      composeLayers();
+      playBeep(420, 0.08, 'triangle', 0.05);
+    }
+
+    function composeLayers() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(baseLayer, 0, 0);
+      ctx.drawImage(hairLayer, 0, 0);
+      ctx.drawImage(stencilLayer, 0, 0);
+      ctx.drawImage(inkLayer, 0, 0);
+      ctx.drawImage(smudgeLayer, 0, 0);
+      ctx.drawImage(wrapLayer, 0, 0);
+    }
+
+    // ============== 嚴格像素重疊率與亂畫率評估 ==============
+    function evaluateTattooPixels() {
+      const iData = inkLayer.getContext('2d').getImageData(0, 0, W, H).data;
+      const tData = targetCanvas.getContext('2d').getImageData(0, 0, W, H).data;
+
+      let targetTotal = 0;
+      let hitCount = 0;
+      let inkTotal = 0;
+      let oobCount = 0;
+
+      // 步長 4 兼顧精準度與效能
+      for (let i = 3; i < iData.length; i += 16) {
+        const isTarget = tData[i] > 50;
+        const isInk = iData[i] > 40;
+        if (isTarget) targetTotal++;
+        if (isInk) {
+          inkTotal++;
+          if (isTarget) hitCount++;
+          else oobCount++;
+        }
+      }
+
+      lastTotalInkPixels = inkTotal;
+      lastCoverage = targetTotal > 0 ? Math.min(100, Math.round((hitCount / targetTotal) * 100)) : 0;
+      lastOobRate = inkTotal > 0 ? Math.min(100, Math.round((oobCount / inkTotal) * 100)) : 0;
+
+      document.getElementById('hud-coverage').textContent = lastCoverage + '%';
+      const oobEl = document.getElementById('hud-oob');
+      oobEl.textContent = lastOobRate + '%';
+      oobEl.className = lastOobRate > 30 ? 'text-sm font-black text-rose-400' : 'text-sm font-black text-emerald-400';
+    }
+
+    // ============== 突發事件系統 ==============
+    function triggerRandomEvent() {
+      if (activeEvent || phase !== 'tattoo') return;
+      const isEn = currentClient.isForeign;
+      const pool = [
+        { id: 'dizzy', icon: '😵', text: isEn ? 'Client feels dizzy! Stop & give sugar water!' : '突發！客人低血糖頭暈，快停針並點此遞糖水！', btn: isEn ? 'Give Water' : '遞糖水急救' },
+        { id: 'shake', icon: '⚡', text: isEn ? 'Client leg cramped! Pause & calm them down!' : '注意！客人腳抽筋快亂動了，快安撫他！', btn: isEn ? 'Calm Down' : '先停手安撫' },
+        { id: 'phone', icon: '📱', text: isEn ? 'Client phone is ringing! Let them answer.' : '客人手機一直響想接電話，幫他暫停！', btn: isEn ? 'Pause' : '讓客人接聽' }
+      ];
+      activeEvent = pick(pool);
+      document.getElementById('event-icon').textContent = activeEvent.icon;
+      document.getElementById('event-text').textContent = activeEvent.text;
+      document.getElementById('event-action-btn').textContent = activeEvent.btn;
+      document.getElementById('event-banner').classList.remove('hidden');
+      playBeep(320, 0.18, 'square', 0.08);
+    }
+
+    function resolveEvent() {
+      if (!activeEvent) return;
+      state.trust = Math.min(100, state.trust + 10);
+      state.nervous = Math.max(0, state.nervous - 15);
+      state.pain = Math.max(0, state.pain - 15);
+      showBubble('😮‍💨', currentClient.isForeign ? 'Thanks for stopping right away! So thoughtful.' : '還好師傅你有立刻停下來幫我，真的超貼心！');
+      showToast('✅ 成功處理突發狀況！信任度大幅提升');
+      activeEvent = null;
+      document.getElementById('event-banner').classList.add('hidden');
+      updateUI();
+    }
+
+    // ============== 工具與滑鼠事件 ==============
+    const toolIcons = {
+      razor: '🪒', stencil: '📄', alcohol: '🧴', liner: '🖊️', shader: '🎨', wipe: '🧻', wrap: '🩹'
+    };
+
+    function selectTool(tool) {
+      activeTool = tool;
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tool === tool);
+      });
+      document.getElementById('custom-cursor').textContent = toolIcons[tool] || '🖊️';
+      playBeep(640, 0.04, 'sine', 0.03);
+    }
+
+    function setInkColor(color) {
+      inkColor = color;
+      showToast('🎨 已切換墨水顏色');
+    }
+
+    const cursorEl = document.getElementById('custom-cursor');
+    document.addEventListener('mousemove', (e) => {
+      cursorEl.style.left = e.clientX + 'px';
+      cursorEl.style.top = e.clientY + 'px';
+      const rect = skinCanvas.getBoundingClientRect();
+      const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      cursorEl.classList.toggle('hidden', !inside);
+    });
+
+    function getCanvasCoords(e) {
+      const rect = skinCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (W / rect.width),
+        y: (clientY - rect.top) * (H / rect.height)
+      };
+    }
+
+    function handleStart(e) {
+      if (!currentClient) return;
+      initAudio();
+      const { x, y } = getCanvasCoords(e);
+      isDrawing = true;
+      lastX = x; lastY = y;
+
+      if (activeTool === 'stencil') {
+        drawStencilAt(x, y);
+        showToast('📄 已貼上轉印稿，請點擊左側「照鏡子驗證」');
+        isDrawing = false;
+      } else if (activeTool === 'liner' || activeTool === 'shader') {
+        phase = 'tattoo';
+        document.getElementById('phase-badge').textContent = '階段：正式施作中';
+        startBuzz();
+      }
+    }
+
+    function handleMove(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const { x, y } = getCanvasCoords(e);
+
+      if (activeTool === 'razor') {
+        const hCtx = hairLayer.getContext('2d');
+        hCtx.save();
+        hCtx.globalCompositeOperation = 'destination-out';
+        hCtx.beginPath(); hCtx.arc(x, y, 26, 0, Math.PI * 2); hCtx.fill();
+        hCtx.restore();
+        composeLayers();
+      } else if (activeTool === 'alcohol') {
+        // 酒精棉片：徹底擦除轉印稿與表面多餘墨水
+        const sCtx = stencilLayer.getContext('2d');
+        sCtx.save();
+        sCtx.globalCompositeOperation = 'destination-out';
+        sCtx.beginPath(); sCtx.arc(x, y, 28, 0, Math.PI * 2); sCtx.fill();
+        sCtx.restore();
+
+        const smCtx = smudgeLayer.getContext('2d');
+        smCtx.save();
+        smCtx.globalCompositeOperation = 'destination-out';
+        smCtx.beginPath(); smCtx.arc(x, y, 30, 0, Math.PI * 2); smCtx.fill();
+        smCtx.restore();
+        composeLayers();
+      } else if (activeTool === 'wipe') {
+        const smCtx = smudgeLayer.getContext('2d');
+        smCtx.save();
+        smCtx.globalCompositeOperation = 'destination-out';
+        smCtx.beginPath(); smCtx.arc(x, y, 32, 0, Math.PI * 2); smCtx.fill();
+        smCtx.restore();
+        composeLayers();
+      } else if (activeTool === 'wrap') {
+        const wCtx = wrapLayer.getContext('2d');
+        wCtx.fillStyle = 'rgba(220, 235, 255, 0.14)';
+        wCtx.beginPath(); wCtx.arc(x, y, 38, 0, Math.PI * 2); wCtx.fill();
+        state.wrapped = true;
+        composeLayers();
+      } else if (activeTool === 'liner' || activeTool === 'shader') {
+        const iCtx = inkLayer.getContext('2d');
+        iCtx.strokeStyle = inkColor;
+        iCtx.lineWidth = activeTool === 'liner' ? 4.2 : 16;
+        iCtx.globalAlpha = activeTool === 'liner' ? 0.95 : 0.25;
+        iCtx.lineCap = 'round';
+        iCtx.beginPath();
+        iCtx.moveTo(lastX, lastY);
+        iCtx.lineTo(x, y);
+        iCtx.stroke();
+        iCtx.globalAlpha = 1;
+
+        // 表面溢墨效果
+        if (Math.random() < 0.25) {
+          const smCtx = smudgeLayer.getContext('2d');
+          smCtx.fillStyle = 'rgba(15, 15, 18, 0.18)';
+          smCtx.beginPath(); smCtx.arc(x + (Math.random()-0.5)*14, y + (Math.random()-0.5)*14, 7, 0, Math.PI * 2); smCtx.fill();
+        }
+
+        strokeCount++;
+        continuousPainTime++;
+        state.pain = Math.min(100, state.pain + 0.18);
+
+        if (continuousPainTime > 38) {
+          showBubble('😖', currentClient.isForeign ? currentClient.personality.painEn : currentClient.personality.painTw);
+          continuousPainTime = 0;
+        }
+        if (strokeCount > 25 && strokeCount % 65 === 0 && Math.random() < 0.65) {
+          triggerRandomEvent();
+        }
+
+        const cc = document.getElementById('canvas-container');
+        if (activeEvent) {
+          cc.style.transform = `translate(${(Math.random() - 0.5) * 10}px, ${(Math.random() - 0.5) * 10}px)`;
+          state.trust = Math.max(0, state.trust - 0.6);
+        } else {
+          cc.style.transform = `translate(${(Math.random() - 0.5) * 1.4}px, ${(Math.random() - 0.5) * 1.4}px)`;
+        }
+
+        if (strokeCount % 8 === 0) evaluateTattooPixels();
+        composeLayers();
+        updateUI();
+      }
+
+      lastX = x; lastY = y;
+    }
+
+    function handleEnd() {
+      isDrawing = false;
+      stopBuzz();
+      document.getElementById('canvas-container').style.transform = '';
+      evaluateTattooPixels();
+    }
+
+    skinCanvas.addEventListener('mousedown', handleStart);
+    skinCanvas.addEventListener('mousemove', handleMove);
+    window.addEventListener('mouseup', handleEnd);
+    skinCanvas.addEventListener('touchstart', handleStart, { passive: false });
+    skinCanvas.addEventListener('touchmove', handleMove, { passive: false });
+    window.addEventListener('touchend', handleEnd);
+
+    // ============== 照鏡子與結算邏輯 ==============
+    function checkMirror() {
+      if (!currentClient.stencilPos) {
+        showBubble('🤨', currentClient.isForeign ? 'You haven\'t put the stencil on yet!' : '師傅，你還沒貼轉印稿啊！');
+        showToast('❌ 還沒貼上轉印稿，無法照鏡子！');
+        return;
+      }
+      const dx = currentClient.stencilPos.x - W/2;
+      const dy = currentClient.stencilPos.y - H/2;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 70) {
+        mirrorPassed = false;
+        const dir = dx < -40 ? '偏左' : dx > 40 ? '偏右' : dy < -40 ? '偏上' : '偏下';
+        document.getElementById('mirror-badge').textContent = '照鏡子退回';
+        document.getElementById('mirror-badge').className = 'text-[10px] px-1.5 py-0.5 rounded bg-rose-900/80 text-rose-300';
+        showBubble('😠', currentClient.isForeign ? 'Whoa, the stencil is way off center! Please wipe and reapply.' : `欸這位置${dir}太多了吧！請用酒精棉片擦掉重新對齊！`);
+        showToast(`⚠️ 轉印稿偏移 ${Math.round(dist)}px，客人退回重貼`);
+      } else {
+        mirrorPassed = true;
+        document.getElementById('mirror-badge').textContent = '已通過';
+        document.getElementById('mirror-badge').className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300';
+        showBubble('🤩', currentClient.isForeign ? 'Spot on! Looks amazing in the mirror. Ready to ink!' : '照鏡子看超正的！位置很完美，可以開始刺了！');
+        showToast('✅ 照鏡子驗證通過！');
+        state.trust = Math.min(100, state.trust + 10);
+        updateUI();
+      }
+    }
+
+    function comfortClient(type) {
+      if (type === 'water') {
+        state.pain = Math.max(0, state.pain - 20);
+        state.nervous = Math.max(0, state.nervous - 15);
+        showBubble('😌', currentClient.isForeign ? 'Thank you for the water! I feel way better.' : '謝謝師傅的糖水！舒服多了。');
+      } else {
+        state.nervous = Math.max(0, state.nervous - 12);
+        state.trust = Math.min(100, state.trust + 6);
+        showBubble('😄', currentClient.isForeign ? 'Haha thanks, chatting really helps calm my nerves.' : '哈哈謝謝聊天，沒那麼緊張了！');
+      }
+      updateUI();
+    }
+
+    function finishTattoo() {
+      evaluateTattooPixels();
+      let score = 0;
+      let comment = '';
+
+      if (lastTotalInkPixels < 180) {
+        score = 18;
+        comment = currentClient.isForeign
+          ? 'Are you kidding me? You barely inked anything! I am not paying for this.'
+          : '你是敷衍我嗎？根本沒刺幾筆啊！這種成品我不可能付錢。';
+      } else if (lastOobRate > 35) {
+        score = Math.max(15, 42 - Math.round((lastOobRate - 35) * 0.6));
+        comment = currentClient.isForeign
+          ? 'What is this mess?! It is completely outside the stencil! Terrible work!'
+          : '你到底在亂畫什麼啊！？墨水全部超出轉印稿，毀容級失誤，我要給一星負評！';
+      } else {
+        score = Math.round(lastCoverage * 0.72 + (100 - lastOobRate) * 0.28);
+        if (!mirrorPassed) score = Math.min(score, 68);
+        if (state.wrapped) score = Math.min(100, score + 6);
+
+        if (score >= 85) {
+          comment = currentClient.isForeign
+            ? 'OH MY GOD! Absolute masterpiece! Super clean lines and accurate.'
+            : '天啊太神了吧！線條超穩、圖案幾乎跟轉印稿一模一樣，下次還找你刺！';
+        } else if (score >= 60) {
+          comment = currentClient.isForeign
+            ? 'Not bad overall, a few small lines are off but I still like it.'
+            : '整體還不錯啦，雖然有一點點小細節沒對準，但算可以接受！';
+        } else {
+          comment = currentClient.isForeign
+            ? 'Hmm... honestly it looks quite incomplete and shaky.'
+            : '嗯...說實話跟我想的差滿多的，圖案還沒補齊而且有點歪。';
+        }
+      }
+
+      const pay = score >= 60 ? Math.round(currentClient.pattern.price * (score / 100)) : 0;
+      totalMoney += pay;
+      document.getElementById('hud-money').textContent = `NT$ ${totalMoney.toLocaleString()}`;
+      document.getElementById('res-score').textContent = `${score} 分`;
+      document.getElementById('res-coverage').textContent = `${lastCoverage}%`;
+      document.getElementById('res-oob').textContent = `${lastOobRate}%`;
+      document.getElementById('res-pay').textContent = `NT$ ${pay.toLocaleString()}`;
+      document.getElementById('res-comment').textContent = comment;
+      document.getElementById('result-modal').classList.remove('hidden');
+      playBeep(score >= 80 ? 780 : 260, 0.25, 'triangle', 0.08);
+    }
+
+    // ============== 手機聊天室 ==============
+    function togglePhone() {
+      const m = document.getElementById('phone-modal');
+      m.classList.toggle('hidden');
+      document.getElementById('phone-badge').classList.add('hidden');
+    }
+
+    function addChatMessage(sender, text) {
+      const box = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = sender === 'me'
+        ? 'ml-auto max-w-[82%] bg-emerald-700 text-white px-3 py-2 rounded-2xl rounded-tr-sm'
+        : 'mr-auto max-w-[82%] bg-zinc-800 text-zinc-100 px-3 py-2 rounded-2xl rounded-tl-sm';
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function fillChat(text) {
+      document.getElementById('chat-input').value = text;
+      document.getElementById('chat-input').focus();
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+      addChatMessage('me', msg);
+
+      const lower = msg.toLowerCase();
+      const isEn = currentClient.isForeign;
+      let reply = '';
+
+      if (lower.includes('18') || lower.includes('年齡') || lower.includes('age') || lower.includes('old')) {
+        reply = isEn ? 'I am 24 years old! I can bring my ID.' : '我已經滿 22 歲囉，當天會帶證件！';
+        state.trust = Math.min(100, state.trust + 8);
+      } else if (lower.includes('睡') || lower.includes('吃') || lower.includes('酒') || lower.includes('sleep') || lower.includes('eat') || lower.includes('alcohol')) {
+        reply = isEn ? 'Got it! Full sleep, good meal, no alcohol before coming.' : '了解！前一天一定睡飽吃飽，絕對不喝酒。';
+        state.nervous = Math.max(0, state.nervous - 10);
+      } else if (lower.includes('價') || lower.includes('訂金') || lower.includes('price') || lower.includes('deposit')) {
+        reply = isEn ? `Deposit sounds fair for ${currentClient.pattern.enName}. Let\'s book it!` : `NT$ ${currentClient.pattern.price} 沒問題，訂金已匯款囉！`;
+        state.trust = Math.min(100, state.trust + 10);
+      } else {
+        reply = isEn ? 'Sounds great! See you at the studio soon.' : '好喔了解！那我等一下就直接過去工作室囉。';
+      }
+
+      setTimeout(() => {
+        addChatMessage('client', reply);
+        updateUI();
+      }, 420);
+    }
+
+    // ============== UI 輔助與換客 ==============
+    function showBubble(icon, text) {
+      const b = document.getElementById('client-bubble');
+      document.getElementById('bubble-icon').textContent = icon;
+      document.getElementById('bubble-text').textContent = text;
+      b.classList.remove('hidden');
+      clearTimeout(window._bubbleTimer);
+      window._bubbleTimer = setTimeout(() => b.classList.add('hidden'), 4200);
+    }
+
+    function showToast(text) {
+      const t = document.getElementById('toast');
+      t.textContent = text;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function updateUI() {
+      document.getElementById('val-trust').textContent = Math.round(state.trust) + '%';
+      document.getElementById('bar-trust').style.width = Math.round(state.trust) + '%';
+      document.getElementById('val-nervous').textContent = Math.round(state.nervous) + '%';
+      document.getElementById('bar-nervous').style.width = Math.round(state.nervous) + '%';
+      document.getElementById('val-pain').textContent = Math.round(state.pain) + '%';
+      document.getElementById('bar-pain').style.width = Math.round(state.pain) + '%';
+    }
+
+    function resetClientState() {
+      activeEvent = null;
+      document.getElementById('event-banner').classList.add('hidden');
+      document.getElementById('canvas-container').style.transform = '';
+      state = { trust: 70, nervous: 45, pain: 0, wrapped: false };
+      mirrorPassed = false;
+      phase = 'chat';
+      strokeCount = 0;
+      continuousPainTime = 0;
+      lastCoverage = 0;
+      lastOobRate = 0;
+      lastTotalInkPixels = 0;
+      document.getElementById('hud-coverage').textContent = '0%';
+      document.getElementById('hud-oob').textContent = '0%';
+      document.getElementById('mirror-badge').textContent = '未照鏡子';
+      document.getElementById('mirror-badge').className = 'text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400';
+      document.getElementById('phase-badge').textContent = '階段：手機預約討論';
+      [stencilLayer, inkLayer, smudgeLayer, wrapLayer, targetCanvas].forEach(c => {
+        c.getContext('2d').clearRect(0, 0, W, H);
+      });
+    }
+
+    function nextClient() {
+      clientCount++;
+      resetClientState();
+      const isForeign = Math.random() < 0.32;
+      const skin = pick(SKIN_TONES);
+      const pattern = pick(PATTERNS);
+      const part = pick(BODY_PARTS);
+      const personality = pick(PERSONALITIES);
+      const name = isForeign ? pick(FOREIGN_NAMES) : (pick(TW_SURNAMES) + pick(TW_NAMES));
+
+      currentClient = { name, isForeign, skin, pattern, part, personality, stencilPos: null };
+
+      document.getElementById('hud-count').textContent = clientCount;
+      document.getElementById('client-name').textContent = name;
+      document.getElementById('client-lang').textContent = isForeign ? 'EN' : 'TW';
+      document.getElementById('client-trait').textContent = isForeign ? personality.enLabel : personality.label;
+      document.getElementById('client-pattern').textContent = isForeign ? pattern.enName : pattern.name;
+      document.getElementById('client-part').textContent = isForeign ? part.en : part.tw;
+      document.getElementById('client-skin-label').textContent = skin.label;
+      document.getElementById('phone-name').textContent = name;
+      document.getElementById('phone-badge').classList.remove('hidden');
+
+      const hints = document.getElementById('chat-quick-hints');
+      if (isForeign) {
+        hints.innerHTML = `
+          <button onclick="fillChat('Are you over 18 years old?')" class="shrink-0 px-2 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200">Ask Age</button>
+          <button onclick="fillChat('Please sleep well, eat before coming, and no alcohol.')" class="shrink-0 px-2 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200">Prep Rules</button>
+          <button onclick="fillChat('Price & deposit confirmed! See you soon.')" class="shrink-0 px-2 py-1 rounded-full bg-emerald-800 hover:bg-emerald-700 text-emerald-100">Confirm</button>`;
+      } else {
+        hints.innerHTML = `
+          <button onclick="fillChat('請問滿18歲了嗎？')" class="shrink-0 px-2 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200">問年齡</button>
+          <button onclick="fillChat('報價與訂金確認後排期，昨天要睡飽吃飽不能喝酒喔')" class="shrink-0 px-2 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200">報價與行前叮嚀</button>
+          <button onclick="fillChat('可以預約過來了！')" class="shrink-0 px-2 py-1 rounded-full bg-emerald-800 hover:bg-emerald-700 text-emerald-100">確認預約</button>`;
+      }
+
+      document.getElementById('chat-messages').innerHTML = '';
+      addChatMessage('client', isForeign ? personality.greetEn : personality.greetTw);
+
+      generateSkinLayers(skin);
+      composeLayers();
+      updateUI();
+      showToast(`👋 新客人：${name} (${skin.label})`);
+    }
+
+    window.addEventListener('load', () => {
+      clientCount = 0;
+      nextClient();
+      selectTool('stencil');
+    });
+  </script>
+</body>
+</html>
